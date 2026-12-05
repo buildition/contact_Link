@@ -1,9 +1,10 @@
 import { useEffect, useState, useRef } from "react";
 import "./App.css";
-import contactLinkLogo from "./assets/images/Contact_Link_Logo.png";
 import Select from "react-select";
 import ProfilePage from "./ProfilePage";
 import "./ProfilePage.css";
+import DashboardHeader from "./DashboardHeader";
+import PrivacySettings from "./PrivacySettings";
 
 type RowData = Record<string, string | number | boolean | null | undefined>;
 
@@ -32,7 +33,15 @@ const API_URL =
 function ExcelData({ user, onLogout, onUpdateUser }: ExcelDataProps) {
   const userContact = user.contact;
   const userName = user.name;
-  const [filterType, setFilterType] = useState<"my" | "all">("my");
+  const [filterType, setFilterType] = useState<"my" | "expert" | "all">("my");
+
+const [expertContactIds, setExpertContactIds] = useState<string[]>([]);
+
+const [registeredPersonCount, setRegisteredPersonCount] =
+  useState(1);
+
+  const [expertCounts, setExpertCounts] = useState<Record<string, number>>({});
+
   const [rows, setRows] = useState<RowData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -44,16 +53,117 @@ function ExcelData({ user, onLogout, onUpdateUser }: ExcelDataProps) {
   const [showAddPopup, setShowAddPopup] = useState(false);
   const locationRef = useRef<HTMLDivElement>(null);
   const editProfileLocationRef = useRef<HTMLDivElement>(null);
-  const profileDropdownRef = useRef<HTMLDetailsElement>(null);
   const [duplicateContact, setDuplicateContact] = useState(false);
   const [nameError, setNameError] = useState("");
   const [contactError, setContactError] = useState("");
   const [showProfileDetails, setShowProfileDetails] = useState(false);
+  const [showPrivacySettings, setShowPrivacySettings] = useState(false);
+  const [isContactVisible, setIsContactVisible] = useState(true);
 
 type ProfessionGroup = {
   label: string;
   options: [string, string][];
 };
+
+const fetchRegisteredPersonCount = async (contact: string) => {
+  if (!contact) return;
+
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8",
+      },
+      body: JSON.stringify({
+        action: "getExpertCount",
+        expertContact: contact,
+      }),
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      setRegisteredPersonCount(result.count);
+    }
+  } catch (error) {
+    console.error("Fetch registered person count error:", error);
+  }
+};
+useEffect(() => {
+  fetchRegisteredPersonCount(userContact);
+}, [userContact]);
+
+useEffect(() => {
+  if (rows.length === 0) return;
+
+  const fetchAllExpertCounts = async () => {
+    const uniqueContacts = [
+      ...new Set(rows.map((row) => getRowContact(row)).filter(Boolean)),
+    ];
+
+    const counts: Record<string, number> = {};
+
+    await Promise.all(
+      uniqueContacts.map(async (contact) => {
+        try {
+          const response = await fetch(API_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "text/plain;charset=utf-8",
+            },
+            body: JSON.stringify({
+              action: "getExpertCount",
+              expertContact: contact,
+            }),
+          });
+
+          const result = await response.json();
+
+          if (result.success) {
+            counts[contact] = result.count;
+          }
+        } catch (error) {
+          console.error(`Expert count error for ${contact}:`, error);
+        }
+      })
+    );
+
+    setExpertCounts(counts);
+  };
+
+  fetchAllExpertCounts();
+}, [rows]);
+
+useEffect(() => {
+  const fetchExpertList = async () => {
+    if (!userContact) return;
+
+    try {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8",
+        },
+        body: JSON.stringify({
+          action: "getExpertList",
+          addedBy: userContact,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        setExpertContactIds(result.contacts || []);
+      } else {
+        console.error("Expert List error:", result.message);
+      }
+    } catch (error) {
+      console.error("Fetch Expert List error:", error);
+    }
+  };
+
+  fetchExpertList();
+}, [userContact]);
 
 const professionGroups: ProfessionGroup[] = [
     {
@@ -376,6 +486,112 @@ const getContactHeader = (row: RowData) =>
     ].includes(header.trim().toLowerCase().replace(/[\s_-]/g, ""))
   );
 
+  const normalizeContact = (value: unknown) =>
+  String(value ?? "").replace(/\D/g, "");
+
+const getOwnerHeader = (row: RowData) =>
+  Object.keys(row).find(
+    (header) =>
+      header.trim().toLowerCase().replace(/\s+/g, "") === "addedby"
+  );
+
+const getRowContact = (row: RowData) => {
+  const contactHeader = getContactHeader(row);
+
+  return contactHeader
+    ? normalizeContact(row[contactHeader])
+    : "";
+};
+
+// Check whether the logged-in user added this contact.
+const isAddedByCurrentUser = (row: RowData) => {
+  const ownerHeader = getOwnerHeader(row);
+
+  if (!ownerHeader) return false;
+
+  const addedBy = String(row[ownerHeader] ?? "");
+  const ownerNumbers = addedBy.match(/\((\d{10})\)/g) || [];
+
+  return ownerNumbers.some(
+    (owner) =>
+      normalizeContact(owner) === normalizeContact(userContact)
+  );
+};
+
+const addToExpertList = async (row: RowData) => {
+  const expertContact = getRowContact(row);
+
+  if (!expertContact) return;
+
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8",
+      },
+      body: JSON.stringify({
+        action: "addToExpertList",
+        addedBy: userContact,
+        expertContact: expertContact,
+      }),
+    });
+
+    const result = await response.json();
+
+    if (!result.success) {
+      alert(result.message);
+      return;
+    }
+
+    setExpertContactIds((prev) =>
+      prev.includes(expertContact)
+        ? prev
+        : [...prev, expertContact]
+    );
+
+    alert("Added to Expert List successfully.");
+  } catch (error) {
+    console.error("Add to Expert List error:", error);
+    alert("Unable to add to Expert List. Please try again.");
+  }
+};
+
+const removeFromExpertList = async (row: RowData) => {
+  const expertContact = getRowContact(row);
+
+  if (!expertContact) return;
+
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8",
+      },
+      body: JSON.stringify({
+        action: "removeFromExpertList",
+        addedBy: userContact,
+        expertContact: expertContact,
+      }),
+    });
+
+    const result = await response.json();
+
+    if (!result.success) {
+      alert(result.message);
+      return;
+    }
+
+    setExpertContactIds((prev) =>
+      prev.filter((contact) => contact !== expertContact)
+    );
+
+    alert("Removed from Expert List successfully.");
+  } catch (error) {
+    console.error("Remove from Expert List error:", error);
+    alert("Unable to remove from Expert List. Please try again.");
+  }
+};
+
 // Check whether this contact has registered an account.
 const isVerifiedContact = (row: RowData) => {
   const contactHeader = getContactHeader(row);
@@ -394,11 +610,6 @@ const isVerifiedContact = (row: RowData) => {
   );
 };
 
-const getOwnerHeader = (row: RowData) =>
-  Object.keys(row).find(
-    (header) =>
-      header.trim().toLowerCase().replace(/\s+/g, "") === "addedby"
-  );
 
 const getVerifiedByName = (row: RowData) => {
   const contactHeader = getContactHeader(row);
@@ -426,22 +637,16 @@ const filteredRows = rows
   .map((row, originalIndex) => ({ row, originalIndex }))
   .filter(({ row }) => {
     // My Contacts / All Contacts filter
-    if (filterType === "my") {
-      const ownerHeader = getOwnerHeader(row);
+if (filterType === "my" && !isAddedByCurrentUser(row)) {
+  return false;
+}
 
-      if (!ownerHeader) return false;
+    // Expert List filter
+    if (filterType === "expert") {
+      const contact = getRowContact(row);
 
-      const addedBy = String(row[ownerHeader] ?? "").trim();
-      const contact = String(userContact ?? "").trim();
-
-   const ownerNumbers = addedBy.match(/\((\d{10})\)/g) || [];
-
-    const isOwner = ownerNumbers.some(
-      owner => owner.replace(/[()]/g, "") === contact
-    );
-
-    if (!isOwner) return false;
-    }
+      if (!expertContactIds.includes(contact)) return false;
+}
 
     // Profession filter
     if (searchProfession) {
@@ -622,24 +827,6 @@ useEffect(() => {
   };
 }, [showEditProfile]);
 
-useEffect(() => {
-  const handleOutsideClick = (event: MouseEvent) => {
-    const dropdown = profileDropdownRef.current;
-
-    if (
-      dropdown &&
-      !dropdown.contains(event.target as Node)
-    ) {
-      dropdown.open = false;
-    }
-  };
-
-  document.addEventListener("mousedown", handleOutsideClick);
-
-  return () => {
-    document.removeEventListener("mousedown", handleOutsideClick);
-  };
-}, []);
 
   const headers = Object.keys(rows[0] ?? editRow);
 
@@ -677,6 +864,10 @@ const handleAdd = () => {
 };
 
 
+
+
+
+
 const handleEdit = (originalIndex: number) => {
   setError("");
   setEditingIndex(originalIndex);
@@ -685,8 +876,7 @@ const handleEdit = (originalIndex: number) => {
   setShowAddPopup(true);
 };
 
-const normalizeContact = (value: unknown) =>
-  String(value ?? "").replace(/\D/g, "");
+
 
 const isContactHeader = (header: string) =>
   ["contact", "contactnumber", "mobile", "mobilenumber", "phone", "phonenumber"]
@@ -884,6 +1074,8 @@ const handleCancel = () => {
   setContactError("");
 };
 
+
+
   const handleDelete = async (originalIndex: number) => {
     if (saving) return;
 
@@ -941,7 +1133,27 @@ const handleCancel = () => {
   //   margin: "3px",
   //   cursor: "pointer",
   // } as const;
-
+if (showPrivacySettings) {
+  return (
+    <PrivacySettings
+      user={{
+        name: user.name,
+        profession: user.profession,
+        description: user.description,
+        contact: user.contact,
+        address: user.address,
+      }}
+      onBack={() => setShowPrivacySettings(false)}
+      onProfileClick={() => {
+        setShowPrivacySettings(false);
+        setShowProfileDetails(true);
+      }}
+      onLogout={onLogout}
+      isContactVisible={isContactVisible}
+      onVisibilityChange={setIsContactVisible}
+    />
+  );
+}
 if (showProfileDetails) {
   return (
     <ProfilePage
@@ -955,6 +1167,10 @@ if (showProfileDetails) {
       onBack={() => setShowProfileDetails(false)}
       onLogout={onLogout}
       onDeleteAccount={handleDeleteAccount}
+            onPrivacyClick={() => {
+        setShowProfileDetails(false);
+        setShowPrivacySettings(true);
+      }}
       onEdit={() => {
         setEditProfile({
           name: user.name || "",
@@ -997,82 +1213,12 @@ return (
     {/* Page heading */}
 
 {/* Top header: Logo left, user profile right */}
-<div className="welcome-header">
-  <div className="dashboard-brand">
-    <img
-      src={contactLinkLogo}
-      alt="Contact Link"
-      className="brand-logo dashboard-logo"
-    />
-  </div>
-
-  <details
-  className="header-profile-dropdown"
-  ref={profileDropdownRef}
->
-    <summary className="header-profile-trigger">
-      <div className="header-user-avatar">
-        {user.name?.charAt(0).toUpperCase() || "U"}
-      </div>
-      {/* <span className="header-user-name">
-        {user.name || "User"}
-      </span> */}
-      <span className="header-dropdown-arrow">⋮</span>
-    </summary>
-
-<div className="header-profile-card">
-  <div className="header-profile-heading">
-    <div className="header-user-avatar large">
-      {user.name?.charAt(0).toUpperCase() || "U"}
-    </div>
-
-    <div className="header-profile-user-info">
-      <h3>{user.name || "User"}</h3>
-
-      <span>
-        {user.profession?.replace(/_/g, " ") || "Member"}
-      </span>
-    </div>
-
-
-  </div>
-
- 
-<div className="profile-menu-options">
-
-<button
-  type="button"
-  className="profile-menu-item"
-  onClick={() => {
-    setShowProfileDetails(true);
-    profileDropdownRef.current?.removeAttribute("open");
-  }}
->
-  <span>Profile</span>
-  <span className="profile-menu-arrow">›</span>
-</button>
-
-  {/* <button
-    type="button"
-    className="profile-menu-item"
-  >
-    <span>Settings</span>
-    <span className="profile-menu-arrow">›</span>
-  </button> */}
-
-</div>
- <hr />
-  <button
-    type="button"
-    className="profile-logout-btn"
-    onClick={onLogout}
-  >
-    <span>↪</span>
-    Logout
-  </button>
-</div>
-  </details>
-</div>
+<DashboardHeader
+  user={user}
+  onLogout={onLogout}
+  onProfileClick={() => setShowProfileDetails(true)}
+  onPrivacyClick={() => setShowPrivacySettings(true)}
+/>
 
 
 {/* Welcome section and Add Contact button */}
@@ -1081,6 +1227,9 @@ return (
   <div className="welcome-text">
     <span>Welcome back!</span>
     <h2>{user.name}</h2>
+  <span className="person-count">
+    ({registeredPersonCount} persons in your network)
+  </span>
   </div>
 
   <button
@@ -1101,21 +1250,28 @@ return (
 
     {/* Filters and search */}
     <div className="contacts-toolbar">
-      <div className="filter-buttons">
-        <button
-          className={filterType === "my" ? "filter-btn active" : "filter-btn"}
-          onClick={() => setFilterType("my")}
-        >
-          My Contacts
-        </button>
+<div className="filter-buttons">
+  <button
+    className={filterType === "my" ? "filter-btn active" : "filter-btn"}
+    onClick={() => setFilterType("my")}
+  >
+    My Contacts
+  </button>
 
-        <button
-          className={filterType === "all" ? "filter-btn active" : "filter-btn"}
-          onClick={() => setFilterType("all")}
-        >
-          All Contacts
-        </button>
-      </div>
+  <button
+    className={filterType === "expert" ? "filter-btn active" : "filter-btn"}
+    onClick={() => setFilterType("expert")}
+  >
+    Expert List
+  </button>
+
+  <button
+    className={filterType === "all" ? "filter-btn active" : "filter-btn"}
+    onClick={() => setFilterType("all")}
+  >
+    All Contacts
+  </button>
+</div>
 
       <div className="profession-search">
         <input
@@ -1190,15 +1346,32 @@ return (
               </div>
 
             <div className="contact-card-title">
-              <h3>
-                {contactName}
+                <h3>
+                  {contactName}
 
-                {isVerifiedContact(row) && (
-                  <span className="verified-badge">
-                    ✓ Verified by {getVerifiedByName(row)}
-                  </span>
-                )}
-              </h3>
+                  {expertCounts[getRowContact(row)] > 1 && (
+                    <span className="expert-count-wrapper">
+                      <span className="expert-count-badge">
+                        ★ {expertCounts[getRowContact(row)]-1}
+                      </span>
+
+                      <span className="expert-tooltip">
+                        <span className="tooltip-star">★</span>
+                        {expertCounts[getRowContact(row)] - 1}{" "}
+                        {expertCounts[getRowContact(row)] - 1 === 1
+                          ? "person has"
+                          : "people have"}{" "}
+                        added this contact to their Expert List
+                      </span>
+                    </span>
+                  )}
+
+                  {isVerifiedContact(row) && (
+                    <span className="verified-badge">
+                      ✓ Verified by {getVerifiedByName(row)}
+                    </span>
+                  )}
+                </h3>
 
                 <div className="contact-profession-location">
                   <span className="contact-profession">
@@ -1273,8 +1446,11 @@ return (
                   ))}
               </div>
 
+            <div className="contact-card-actions">
+
+              {/* My Contacts: Edit and Delete */}
               {filterType === "my" && !isVerifiedContact(row) && (
-                <div className="contact-card-actions">
+                <>
                   <button
                     type="button"
                     className="action-btn edit-btn"
@@ -1292,8 +1468,44 @@ return (
                   >
                     Delete
                   </button>
-                </div>
+                </>
               )}
+
+              {/* All Contacts: Add to Expert List */}
+              {filterType === "all" && !isAddedByCurrentUser(row) && (
+                <>
+                  {!expertContactIds.includes(getRowContact(row)) ? (
+                    <button
+                      type="button"
+                      className="action-btn expert-btn"
+                      onClick={() => addToExpertList(row)}
+                    >
+                      Add to Expert List
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="action-btn delete-btn"
+                      onClick={() => removeFromExpertList(row)}
+                    >
+                      Remove from Expert List
+                    </button>
+                  )}
+                </>
+              )}
+
+              {/* Expert List: Remove from Expert List */}
+              {filterType === "expert" && (
+                <button
+                  type="button"
+                  className="action-btn delete-btn"
+                  onClick={() => removeFromExpertList(row)}
+                >
+                  Remove from Expert List
+                </button>
+              )}
+
+            </div>
             </div>
           </details>
 

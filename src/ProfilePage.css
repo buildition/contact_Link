@@ -517,3 +517,88 @@
   color: #d32f2f;
   font-size: 13px;
 }
+/* Privacy Settings */
+
+.privacy-settings-section {
+  border: 1px solid #e9eaf0;
+  background: #ffffff;
+}
+
+.privacy-settings-info {
+  flex: 1;
+}
+
+.privacy-settings-info h3 {
+  margin: 0 0 7px;
+  color: #2196F3;
+  font-size: 17px;
+}
+
+.privacy-settings-info p {
+    margin: 0;
+    color: #777;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.privacy-settings-info strong {
+  display: block;
+  margin-bottom: 5px;
+  color: #252b45;
+  font-size: 14px;
+}
+
+.privacy-settings-info small {
+  color: #85899a;
+  font-size: 12px;
+}
+
+/* Toggle Switch */
+
+.privacy-toggle {
+  position: relative;
+  display: inline-block;
+  width: 52px;
+  height: 28px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.privacy-toggle input {
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+
+.privacy-toggle-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 30px;
+  background: #c9cbd4;
+  transition: 0.3s;
+}
+
+.privacy-toggle-slider::before {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  left: 4px;
+  top: 4px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: 0.3s;
+}
+
+.privacy-toggle input:checked + .privacy-toggle-slider {
+  background: #32385d;
+}
+
+.privacy-toggle input:checked + .privacy-toggle-slider::before {
+  transform: translateX(24px);
+}
+
+.privacy-toggle input:focus-visible + .privacy-toggle-slider {
+  outline: 2px solid #32385d;
+  outline-offset: 3px;
+}

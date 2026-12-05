@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import "./ProfilePage.css";
-import contactLinkLogo from "./assets/images/Contact_Link_Logo.png";
 import Select from "react-select";
+import DashboardHeader from "./DashboardHeader";
 
 type ProfilePageProps = {
   user: {
@@ -44,6 +44,7 @@ type ProfilePageProps = {
   handleSaveProfile: () => Promise<void>;
   onCancelEdit: () => void;
   onDeleteAccount: () => Promise<void>;
+  onPrivacyClick: () => void;
 };
 
 function ProfilePage({
@@ -52,6 +53,7 @@ function ProfilePage({
   onEdit,
   onLogout,
   onDeleteAccount,
+  onPrivacyClick,
   showEditProfile,
   editProfile,
   professionGroups,
@@ -64,29 +66,9 @@ function ProfilePage({
   handleSaveProfile,
   onCancelEdit,
 }: ProfilePageProps) {
-  const profileDropdownRef = useRef<HTMLDetailsElement>(null);
   const [showDeletePopup, setShowDeletePopup] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
-  
-
-  useEffect(() => {
-    const handleOutsideClick = (event: MouseEvent) => {
-      if (
-        profileDropdownRef.current &&
-        !profileDropdownRef.current.contains(event.target as Node)
-      ) {
-        profileDropdownRef.current.open = false;
-      }
-    };
-
-    document.addEventListener("mousedown", handleOutsideClick);
-
-    return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
-    };
-  }, []);
-
   const profession = user.profession?.replace(/_/g, " ") || "Member";
 
 const handleConfirmDelete = async () => {
@@ -111,76 +93,18 @@ const handleConfirmDelete = async () => {
   }
 };
 
+
+
   return (
     <div className="contacts-dashboard profile-dashboard">
 
       {/* Dashboard Header */}
-      <header className="welcome-header">
-        <div className="dashboard-brand">
-          <img
-            src={contactLinkLogo}
-            alt="Contact Link"
-            className="brand-logo dashboard-logo"
-          />
-        </div>
-
-        <details
-          className="header-profile-dropdown"
-          ref={profileDropdownRef}
-        >
-          <summary className="header-profile-trigger">
-            <div className="header-user-avatar">
-              {user.name?.charAt(0).toUpperCase() || "U"}
-            </div>
-            <span className="header-dropdown-arrow">⋮</span>
-          </summary>
-
-          <div className="header-profile-card">
-            <div className="header-profile-heading">
-              <div className="header-user-avatar large">
-                {user.name?.charAt(0).toUpperCase() || "U"}
-              </div>
-
-              <div className="header-profile-user-info">
-                <h3>{user.name || "User"}</h3>
-                <span>{profession}</span>
-              </div>
-
-            </div>
-
-            <div className="profile-menu-options">
-              <button
-                type="button"
-                className="profile-menu-item"
-                onClick={() =>
-                  profileDropdownRef.current?.removeAttribute("open")
-                }
-              >
-                <span>My Profile</span>
-                <span className="profile-menu-arrow">›</span>
-              </button>
-                {/* <button
-                    type="button"
-                    className="profile-menu-item"
-                >
-                    <span>Settings</span>
-                    <span className="profile-menu-arrow">›</span>
-                </button> */}
-            </div>
-
-            <hr />
-
-            <button
-              type="button"
-              className="profile-logout-btn"
-              onClick={onLogout}
-            >
-              <span>↪</span>
-              Logout
-            </button>
-          </div>
-        </details>
-      </header>
+<DashboardHeader
+  user={user}
+  onLogout={onLogout}
+  profileLabel="My Profile"
+  onPrivacyClick={onPrivacyClick}
+/>
 
 
 
