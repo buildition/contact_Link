@@ -14,6 +14,7 @@ type PrivacySettingsProps = {
   onLogout: () => void;
   isContactVisible: boolean;
   onVisibilityChange: (visible: boolean) => void;
+  privacyLoading: boolean;
 };
 
 function PrivacySettings({
@@ -23,6 +24,7 @@ function PrivacySettings({
   onLogout,
   isContactVisible,
   onVisibilityChange,
+  privacyLoading,
 }: PrivacySettingsProps) {
   const profession =
     user.profession?.replace(/_/g, " ") || "Member";
@@ -82,12 +84,12 @@ function PrivacySettings({
           </div>
 
           <label className="privacy-toggle">
-            <input
-              type="checkbox"
-              checked={isContactVisible}
-              // disabled={privacyLoading}
-              onChange={(e) => onVisibilityChange(e.target.checked)}
-            />
+          <input
+            type="checkbox"
+            checked={isContactVisible}
+            disabled={privacyLoading}
+            onChange={(e) => onVisibilityChange(e.target.checked)}
+          />
             <span className="privacy-toggle-slider"></span>
           </label>
         </section>

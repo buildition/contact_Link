@@ -1201,23 +1201,24 @@ const handleCancel = () => {
   // } as const;
 if (showPrivacySettings) {
   return (
-    <PrivacySettings
-      user={{
-        name: user.name,
-        profession: user.profession,
-        description: user.description,
-        contact: user.contact,
-        address: user.address,
-      }}
-      onBack={() => setShowPrivacySettings(false)}
-      onProfileClick={() => {
-        setShowPrivacySettings(false);
-        setShowProfileDetails(true);
-      }}
-      onLogout={onLogout}
-      isContactVisible={isContactVisible}
-      onVisibilityChange={handleVisibilityChange}
-    />
+      <PrivacySettings
+        user={{
+          name: user.name,
+          profession: user.profession,
+          description: user.description,
+          contact: user.contact,
+          address: user.address,
+        }}
+        onBack={() => setShowPrivacySettings(false)}
+        onProfileClick={() => {
+          setShowPrivacySettings(false);
+          setShowProfileDetails(true);
+        }}
+        onLogout={onLogout}
+        isContactVisible={isContactVisible}
+        onVisibilityChange={handleVisibilityChange}
+        privacyLoading={privacyLoading}
+      />
   );
 }
 if (showProfileDetails) {
