@@ -25,6 +25,8 @@ setOptions({
 type StoredUser = Omit<User, "password">;
 
 const STORAGE_KEY = "contactLinkUser";
+const PRIVACY_STORAGE_KEY = "contactLinkPrivacy";
+
 
 const getStoredUser = (): StoredUser | null => {
   try {
@@ -54,6 +56,9 @@ const API_URL = "https://script.google.com/macros/s/AKfycbz31F1mGIE_8SfDKiNcPy0f
 
 const locationRef = useRef<HTMLDivElement>(null);
 const [isSignup, setIsSignup] = useState(true);
+const [isContactVisible, setIsContactVisible] = useState(
+  () => localStorage.getItem(PRIVACY_STORAGE_KEY) !== "false"
+);
 
 const [user, setUser] = useState<User>(() => {
   const savedUser = getStoredUser();
@@ -109,6 +114,48 @@ const isLoginDisabled =
   !user.contact.trim() ||
   !/^[6-9]\d{9}$/.test(user.contact) ||
   !user.password.trim(); 
+
+useEffect(() => {
+  if (!loggedIn || !user.contact) return;
+
+  let cancelled = false;
+
+  const loadPrivacySetting = async () => {
+    try {
+      const response = await fetch(API_URL);
+      const rows = await response.json();
+
+      if (!Array.isArray(rows) || cancelled) return;
+
+      const currentUser = rows.find(
+        (row: any) =>
+          String(row.Contact || row.contact || "").replace(/\D/g, "") ===
+          user.contact.replace(/\D/g, "")
+      );
+
+      if (!currentUser || cancelled) return;
+
+      const visibility =
+        currentUser.ContactVisibleToAll !== false &&
+        String(currentUser.ContactVisibleToAll).toLowerCase() !== "false";
+
+      setIsContactVisible(visibility);
+
+      localStorage.setItem(
+        PRIVACY_STORAGE_KEY,
+        String(visibility)
+      );
+    } catch (error) {
+      console.error("Unable to load privacy setting:", error);
+    }
+  };
+
+  loadPrivacySetting();
+
+  return () => {
+    cancelled = true;
+  };
+}, [loggedIn, user.contact]);
 
 useEffect(() => {
   // Initialize autocomplete only on the signup form
@@ -390,6 +437,16 @@ const handleLogin = async (
       );
       return;
     }
+    const visibility =
+      result.user.isContactVisible !== false &&
+      String(result.user.isContactVisible).toLowerCase() !== "false";
+
+    setIsContactVisible(visibility);
+
+    localStorage.setItem(
+      PRIVACY_STORAGE_KEY,
+      String(visibility)
+    );
 
     setUser((previous) => ({
       ...previous,
@@ -431,10 +488,42 @@ const handleLogin = async (
 
 
 
+const handlePrivacyChange = async (visible: boolean) => {
+  const response = await fetch(API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8",
+    },
+    body: JSON.stringify({
+      action: "updatePrivacy",
+      contact: user.contact,
+      isContactVisible: visible,
+    }),
+  });
+
+  const result = await response.json();
+
+  if (!result.success) {
+    throw new Error(result.message || "Privacy update failed.");
+  }
+
+  const savedVisibility =
+    result.isContactVisible !== false &&
+    String(result.isContactVisible).toLowerCase() !== "false";
+
+  setIsContactVisible(savedVisibility);
+
+  localStorage.setItem(
+    PRIVACY_STORAGE_KEY,
+    String(savedVisibility)
+  );
+};
+
 const handleLogout = () => {
 
   // Clear saved login session
   localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(PRIVACY_STORAGE_KEY);
 
   // Reset login state
   setLoggedIn(false);
@@ -520,11 +609,13 @@ const handleUpdateUser = async (updatedDetails: {
 
 if (loggedIn) {
   return (
-    <ExcelData
-      user={user}
-      onLogout={handleLogout}
-      onUpdateUser={handleUpdateUser}
-    />
+  <ExcelData
+    user={user}
+    onLogout={handleLogout}
+    onUpdateUser={handleUpdateUser}
+    isContactVisible={isContactVisible}
+    onVisibilityChange={handlePrivacyChange}
+  />
   );
 }
 

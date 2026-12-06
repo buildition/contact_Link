@@ -85,8 +85,8 @@ function PrivacySettings({
             <input
               type="checkbox"
               checked={isContactVisible}
+              // disabled={privacyLoading}
               onChange={(e) => onVisibilityChange(e.target.checked)}
-              aria-label="My Contact visible to all"
             />
             <span className="privacy-toggle-slider"></span>
           </label>

@@ -25,12 +25,22 @@ type ExcelDataProps = {
     contact: string;
     address: string;
   }) => Promise<void>;
+
+  // Privacy settings from App.tsx
+  isContactVisible: boolean;
+  onVisibilityChange: (visible: boolean) => Promise<void>;
 };
 
 const API_URL =
   "https://script.google.com/macros/s/AKfycbz31F1mGIE_8SfDKiNcPy0fslv8qB7ZViq0jZsneiqRVbjqXXVLvYDNx-FHlUvaz3Y2pg/exec";
 
-function ExcelData({ user, onLogout, onUpdateUser }: ExcelDataProps) {
+function ExcelData({
+  user,
+  onLogout,
+  onUpdateUser,
+  isContactVisible,
+  onVisibilityChange,
+}: ExcelDataProps) {
   const userContact = user.contact;
   const userName = user.name;
   const [filterType, setFilterType] = useState<"my" | "expert" | "all">("my");
@@ -58,11 +68,67 @@ const [registeredPersonCount, setRegisteredPersonCount] =
   const [contactError, setContactError] = useState("");
   const [showProfileDetails, setShowProfileDetails] = useState(false);
   const [showPrivacySettings, setShowPrivacySettings] = useState(false);
-  const [isContactVisible, setIsContactVisible] = useState(true);
+  const [privacyLoading, setPrivacyLoading] = useState(false);
+
 
 type ProfessionGroup = {
   label: string;
   options: [string, string][];
+};
+
+const handleVisibilityChange = async (visible: boolean) => {
+  setPrivacyLoading(true);
+
+  try {
+    await onVisibilityChange(visible);
+  } catch (error) {
+    alert(
+      error instanceof Error
+        ? error.message
+        : "Unable to update privacy settings."
+    );
+  } finally {
+    setPrivacyLoading(false);
+  }
+};
+
+const maskContactNumber = (contact: string) => {
+  const number = String(contact || "").replace(/\D/g, "");
+
+  if (number.length <= 4) return number;
+
+  return "*".repeat(number.length - 4) + number.slice(-4);
+};
+
+const getDisplayContact = (row: any) => {
+  const contact = String(row.Contact || row.contact || "");
+
+  const normalize = (value: any) =>
+    String(value || "").replace(/\D/g, "");
+
+  const currentUserContact = normalize(userContact);
+  const personContact = normalize(contact);
+  const addedBy = normalize(row.AddedBy);
+
+  const isOwnContact =
+    personContact === currentUserContact;
+
+  const isAddedByCurrentUser =
+    addedBy === currentUserContact;
+
+  const isVisibleToAll =
+    row.ContactVisibleToAll !== false &&
+    String(row.ContactVisibleToAll).toLowerCase() !== "false";
+
+  if (
+    isOwnContact ||
+    isAddedByCurrentUser ||
+    isVisibleToAll
+  ) {
+    return contact;
+  }
+
+  return maskContactNumber(contact);
 };
 
 const fetchRegisteredPersonCount = async (contact: string) => {
@@ -1150,7 +1216,7 @@ if (showPrivacySettings) {
       }}
       onLogout={onLogout}
       isContactVisible={isContactVisible}
-      onVisibilityChange={setIsContactVisible}
+      onVisibilityChange={handleVisibilityChange}
     />
   );
 }
@@ -1439,9 +1505,11 @@ return (
                           : header}
                       </label>
 
-                    <span>
-                      {String(row[header] ?? "") || "Not provided"}
-                    </span>
+                      <span>
+                        {isContactHeader(header)
+                          ? getDisplayContact(row)
+                          : String(row[header] ?? "") || "Not provided"}
+                      </span>
                     </div>
                   ))}
               </div>
