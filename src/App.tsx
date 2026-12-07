@@ -7,13 +7,7 @@ import { setOptions } from "@googlemaps/js-api-loader";
 import contactLinkLogo from "./assets/images/Contact_Link_Logo.png";
 import Select from "react-select";
 import LandingPage from "./LandingPage";
-import {
-  Routes,
-  Route,
-  Navigate,
-  useNavigate,
-  useLocation,
-} from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
 type User = {
   name: string;
