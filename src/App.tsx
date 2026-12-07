@@ -6,6 +6,14 @@ import ExcelData from "./ExcelUserData";
 import { setOptions } from "@googlemaps/js-api-loader";
 import contactLinkLogo from "./assets/images/Contact_Link_Logo.png";
 import Select from "react-select";
+import LandingPage from "./LandingPage";
+import {
+  Routes,
+  Route,
+  Navigate,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
 
 type User = {
   name: string;
@@ -56,6 +64,22 @@ const API_URL = "https://script.google.com/macros/s/AKfycbz31F1mGIE_8SfDKiNcPy0f
 
 const locationRef = useRef<HTMLDivElement>(null);
 const [isSignup, setIsSignup] = useState(true);
+
+const navigate = useNavigate();
+const location = useLocation();
+
+const handleGetStarted = () => {
+  setIsSignup(true);
+  setMessage("");
+  navigate("/signup");
+};
+
+const handleLandingLogin = () => {
+  setIsSignup(false);
+  setMessage("");
+  navigate("/login");
+};
+
 const [isContactVisible, setIsContactVisible] = useState(
   () => localStorage.getItem(PRIVACY_STORAGE_KEY) !== "false"
 );
@@ -114,6 +138,38 @@ const isLoginDisabled =
   !user.contact.trim() ||
   !/^[6-9]\d{9}$/.test(user.contact) ||
   !user.password.trim(); 
+
+
+useEffect(() => {
+  if (location.pathname === "/signup") {
+    setIsSignup(true);
+  } else if (location.pathname === "/login") {
+    setIsSignup(false);
+    navigate("/login");
+  }
+}, [location.pathname]);
+
+useEffect(() => {
+  const protectedPaths = [
+    "/dashboard",
+    "/profile",
+    "/privacy",
+  ];
+
+  const authPaths = [
+    "/",
+    "/signup",
+    "/login",
+  ];
+
+  if (!loggedIn && protectedPaths.includes(location.pathname)) {
+    navigate("/login", { replace: true });
+  }
+
+  if (loggedIn && authPaths.includes(location.pathname)) {
+    navigate("/dashboard", { replace: true });
+  }
+}, [loggedIn, location.pathname, navigate]);
 
 useEffect(() => {
   if (!loggedIn || !user.contact) return;
@@ -619,6 +675,16 @@ if (loggedIn) {
   );
 }
 
+  if (!loggedIn && location.pathname === "/") {
+  return (
+    <LandingPage
+      onGetStarted={handleGetStarted}
+      onLogin={handleLandingLogin}
+    />
+  );
+ }
+
+
 console.log({
   name: user.name,
   profession: user.profession,
@@ -918,17 +984,21 @@ console.log({
       type="button"
       className="switch-button"
       onClick={() => {
-        setIsSignup(!isSignup);
+        const nextIsSignup = !isSignup;
+
+        setIsSignup(nextIsSignup);
         setMessage("");
+
         setUser({
           name: "",
           profession: "",
           description: "",
           contact: "",
-          // email: "",
           address: "",
           password: "",
         });
+
+        navigate(nextIsSignup ? "/signup" : "/login");
       }}
     >
       {isSignup ? "Login" : "Sign Up"}

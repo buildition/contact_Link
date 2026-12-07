@@ -1,10 +1,12 @@
 import { useEffect, useState, useRef } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import "./App.css";
 import Select from "react-select";
 import ProfilePage from "./ProfilePage";
 import "./ProfilePage.css";
 import DashboardHeader from "./DashboardHeader";
 import PrivacySettings from "./PrivacySettings";
+
 
 type RowData = Record<string, string | number | boolean | null | undefined>;
 
@@ -41,6 +43,10 @@ function ExcelData({
   isContactVisible,
   onVisibilityChange,
 }: ExcelDataProps) {
+
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const userContact = user.contact;
   const userName = user.name;
   const [filterType, setFilterType] = useState<"my" | "expert" | "all">("my");
@@ -66,9 +72,8 @@ const [registeredPersonCount, setRegisteredPersonCount] =
   const [duplicateContact, setDuplicateContact] = useState(false);
   const [nameError, setNameError] = useState("");
   const [contactError, setContactError] = useState("");
-  const [showProfileDetails, setShowProfileDetails] = useState(false);
-  const [showPrivacySettings, setShowPrivacySettings] = useState(false);
   const [privacyLoading, setPrivacyLoading] = useState(false);
+  const [showEditProfile, setShowEditProfile] = useState(false);
 
 
 type ProfessionGroup = {
@@ -373,7 +378,7 @@ const professionGroups: ProfessionGroup[] = [
     },
   ];
 
-  const [showEditProfile, setShowEditProfile] = useState(false);
+  
 
 const [editProfile, setEditProfile] = useState({
   name: user.name || "",
@@ -1199,29 +1204,30 @@ const handleCancel = () => {
   //   margin: "3px",
   //   cursor: "pointer",
   // } as const;
-if (showPrivacySettings) {
+
+// PRIVACY SETTINGS ROUTE
+if (location.pathname === "/privacy") {
   return (
-      <PrivacySettings
-        user={{
-          name: user.name,
-          profession: user.profession,
-          description: user.description,
-          contact: user.contact,
-          address: user.address,
-        }}
-        onBack={() => setShowPrivacySettings(false)}
-        onProfileClick={() => {
-          setShowPrivacySettings(false);
-          setShowProfileDetails(true);
-        }}
-        onLogout={onLogout}
-        isContactVisible={isContactVisible}
-        onVisibilityChange={handleVisibilityChange}
-        privacyLoading={privacyLoading}
-      />
+    <PrivacySettings
+      user={{
+        name: user.name,
+        profession: user.profession,
+        description: user.description,
+        contact: user.contact,
+        address: user.address,
+      }}
+      onBack={() => navigate("/dashboard")}
+      onProfileClick={() => navigate("/profile")}
+      onLogout={onLogout}
+      isContactVisible={isContactVisible}
+      onVisibilityChange={handleVisibilityChange}
+      privacyLoading={privacyLoading}
+    />
   );
 }
-if (showProfileDetails) {
+
+// PROFILE ROUTE
+if (location.pathname === "/profile") {
   return (
     <ProfilePage
       user={{
@@ -1231,13 +1237,10 @@ if (showProfileDetails) {
         contact: user.contact,
         address: user.address,
       }}
-      onBack={() => setShowProfileDetails(false)}
+      onBack={() => navigate("/dashboard")}
       onLogout={onLogout}
       onDeleteAccount={handleDeleteAccount}
-            onPrivacyClick={() => {
-        setShowProfileDetails(false);
-        setShowPrivacySettings(true);
-      }}
+      onPrivacyClick={() => navigate("/privacy")}
       onEdit={() => {
         setEditProfile({
           name: user.name || "",
@@ -1272,6 +1275,7 @@ if (showProfileDetails) {
   );
 }
 
+
 if (loading) return <p>Loading spreadsheet data...</p>;
 
 return (
@@ -1283,8 +1287,8 @@ return (
 <DashboardHeader
   user={user}
   onLogout={onLogout}
-  onProfileClick={() => setShowProfileDetails(true)}
-  onPrivacyClick={() => setShowPrivacySettings(true)}
+  onProfileClick={() => navigate("/profile")}
+  onPrivacyClick={() => navigate("/privacy")}
 />
 
 
@@ -1478,7 +1482,8 @@ return (
                       normalizedHeader === "name" ||
                       normalizedHeader === "profession" ||
                       normalizedHeader === "email" ||
-                      normalizedHeader === "emailaddress"
+                      normalizedHeader === "emailaddress" ||
+                      normalizedHeader === "contactvisibletoall"
                     ) {
                       return false;
                     }
@@ -1507,9 +1512,11 @@ return (
                       </label>
 
                       <span>
-                        {isContactHeader(header)
-                          ? getDisplayContact(row)
-                          : String(row[header] ?? "") || "Not provided"}
+                        {header.trim().toLowerCase().replace(/[\s_-]/g, "") === "addedby"
+                          ? String(row[header] ?? "").replace(/\s*\(\d{10}\)/g, "")
+                          : isContactHeader(header)
+                            ? getDisplayContact(row)
+                            : String(row[header] ?? "") || "Not provided"}
                       </span>
                     </div>
                   ))}
@@ -1635,7 +1642,8 @@ return (
               return (
                 normalizedHeader !== "email" &&
                 normalizedHeader !== "emailaddress" &&
-                normalizedHeader !== "addedby"
+                normalizedHeader !== "addedby" &&
+                normalizedHeader !== "contactvisibletoall"
               );
             })
             .map((header) => (
