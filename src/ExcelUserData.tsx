@@ -34,7 +34,7 @@ type ExcelDataProps = {
 };
 
 const API_URL =
-  "https://script.google.com/macros/s/AKfycbz31F1mGIE_8SfDKiNcPy0fslv8qB7ZViq0jZsneiqRVbjqXXVLvYDNx-FHlUvaz3Y2pg/exec";
+  "https://script.google.com/macros/s/AKfycbzJHZRQcd6PLO3MX4r9vtBD_NVmtgPsu_8SY5AwJLajzhNIz1xy4yAvmgKleC7nPYEYmA/exec";
 
 function ExcelData({
   user,
@@ -74,6 +74,72 @@ const [registeredPersonCount, setRegisteredPersonCount] =
   const [contactError, setContactError] = useState("");
   const [privacyLoading, setPrivacyLoading] = useState(false);
   const [showEditProfile, setShowEditProfile] = useState(false);
+
+  type ExpertPerson = {
+  name: string;
+  profession: string;
+  contact?: string;
+};
+
+const [showExpertPopup, setShowExpertPopup] = useState(false);
+const [selectedExpertName, setSelectedExpertName] = useState("");
+const [expertPeople, setExpertPeople] = useState<ExpertPerson[]>([]);
+const [expertPeopleLoading, setExpertPeopleLoading] = useState(false);
+
+const handleExpertBadgeClick = async (
+  row: RowData,
+  event: React.MouseEvent
+) => {
+  event.preventDefault();
+  event.stopPropagation();
+
+  const expertContact = getRowContact(row);
+
+  if (!expertContact) return;
+
+  const nameHeader = Object.keys(row).find(
+    (header) => header.trim().toLowerCase() === "name"
+  );
+
+  const expertName = nameHeader
+    ? String(row[nameHeader] || "Expert")
+    : "Expert";
+
+  setSelectedExpertName(expertName);
+  setExpertPeople([]);
+  setShowExpertPopup(true);
+  setExpertPeopleLoading(true);
+
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8",
+      },
+      body: JSON.stringify({
+        action: "getExpertAddedPeople",
+        expertContact,
+      }),
+    });
+
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error(result.message || "Unable to fetch expert list.");
+    }
+
+    setExpertPeople(result.people || []);
+  } catch (error) {
+    console.error("Expert people fetch error:", error);
+    alert(
+      error instanceof Error
+        ? error.message
+        : "Unable to load Expert List."
+    );
+  } finally {
+    setExpertPeopleLoading(false);
+  }
+};
 
 
 type ProfessionGroup = {
@@ -1443,9 +1509,22 @@ return (
                   <span className="contact-badges">
                   {expertCounts[getRowContact(row)] > 1 && (
                     <span className="expert-count-wrapper">
-                      <span className="expert-count-badge">
-                        ★ {expertCounts[getRowContact(row)]-1}
-                      </span>
+                    <span
+                      className="expert-count-badge"
+                      role="button"
+                      tabIndex={0}
+                      title="View people who added this expert"
+                      onClick={(event) => handleExpertBadgeClick(row, event)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          handleExpertBadgeClick(row, event as any);
+                        }
+                      }}
+                    >
+                      ★ {expertCounts[getRowContact(row)] - 1}
+                    </span>
 
                       <span className="expert-tooltip">
                         <span className="tooltip-star">★</span>
@@ -1813,6 +1892,86 @@ return (
         </div>
       </div>
     )}
+    {showExpertPopup && (
+  <div
+    className="expert-popup-overlay"
+    onClick={(event) => {
+      if (event.target === event.currentTarget) {
+        setShowExpertPopup(false);
+      }
+    }}
+  >
+    <div
+      className="expert-popup"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="expert-popup-title"
+    >
+      <div className="expert-popup-header">
+        <div>
+          <h2 id="expert-popup-title">
+            Expert List
+          </h2>
+          <p>
+            People who added {selectedExpertName} to their Expert List
+          </p>
+        </div>
+
+        <button
+          type="button"
+          className="expert-popup-close"
+          onClick={() => setShowExpertPopup(false)}
+        >
+          ×
+        </button>
+      </div>
+
+      <div className="expert-popup-content">
+        {expertPeopleLoading ? (
+          <p className="expert-popup-message">
+            Loading people...
+          </p>
+        ) : expertPeople.length === 0 ? (
+          <p className="expert-popup-message">
+            No people have added this contact to their Expert List yet.
+          </p>
+        ) : (
+          <div className="expert-people-list">
+            {expertPeople.map((person, index) => (
+              <div
+                className="expert-person-item"
+                key={person.contact || index}
+              >
+                <div className="expert-person-avatar">
+                  {person.name.charAt(0).toUpperCase()}
+                </div>
+
+                <div className="expert-person-info">
+                  <strong>{person.name}</strong>
+                  <span>{person.profession || "Professional"}</span>
+                </div>
+
+                <span className="expert-person-star">★</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="expert-popup-footer">
+        <span>
+          {expertPeople.length} {expertPeople.length === 1 ? "person" : "people"}
+        </span>
+        <button
+          type="button"
+          onClick={() => setShowExpertPopup(false)}
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+)}
 
   </div>
 );

@@ -1622,3 +1622,139 @@
     gap: 8px;
   }
 }
+
+/* Expert List Popup */
+
+.expert-popup-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+  padding: 15px;
+}
+
+.expert-popup {
+  width: 100%;
+  max-width: 450px;
+  max-height: 80vh;
+  background: #fff;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+}
+
+.expert-popup-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 18px 20px;
+  border-bottom: 1px solid #eee;
+}
+
+.expert-popup-header h2 {
+  margin: 0;
+  font-size: 19px;
+  color: #32385d;
+}
+
+.expert-popup-header p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #777;
+}
+
+.expert-popup-close {
+  border: none;
+  background: none;
+  font-size: 27px;
+  cursor: pointer;
+  color: #666;
+}
+
+.expert-popup-content {
+  padding: 12px 20px;
+  overflow-y: auto;
+  min-height: 100px;
+}
+
+.expert-popup-message {
+  text-align: center;
+  padding: 25px 5px;
+  color: #777;
+  font-size: 13px;
+}
+
+.expert-person-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 5px;
+  border-bottom: 1px solid #eee;
+}
+
+.expert-person-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #32385d;
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: 600;
+}
+
+.expert-person-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.expert-person-info strong {
+  font-size: 13px;
+  color: #32385d;
+}
+
+.expert-person-info span {
+  font-size: 12px;
+  color: #777;
+}
+
+.expert-person-star {
+  color: #f5a623;
+  font-size: 19px;
+}
+
+.expert-popup-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  border-top: 1px solid #eee;
+  font-size: 12px;
+  color: #777;
+}
+
+.expert-popup-footer button {
+  background: #32385d;
+  color: white;
+  border: none;
+  padding: 8px 20px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+/* Clickable star */
+.expert-count-badge {
+  cursor: pointer;
+}
+
+.expert-count-badge:hover {
+  transform: scale(1.08);
+}
