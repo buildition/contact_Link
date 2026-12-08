@@ -950,8 +950,16 @@ const handleEdit = (originalIndex: number) => {
 
 
 const isContactHeader = (header: string) =>
-  ["contact", "contactnumber", "mobile", "mobilenumber", "phone", "phonenumber"]
-    .includes(header.trim().toLowerCase().replace(/\s+/g, ""));
+  [
+    "contact",
+    "contactnumber",
+    "mobile",
+    "mobilenumber",
+    "phone",
+    "phonenumber",
+  ].includes(
+    header.trim().toLowerCase().replace(/[\s_-]/g, "")
+  );
 
 const isNameHeader = (header: string) =>
   header.trim().toLowerCase() === "name";
@@ -1019,34 +1027,44 @@ const handleChange = (header: string, value: string) => {
 };
 
 const isRequiredField = (header: string) => {
-  const normalized = header.trim().toLowerCase().replace(/\s+/g, "");
+  const normalized = header
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]/g, "");
 
-  return (
-    normalized !== "description" &&
-    normalized !== "email" &&
-    normalized !== "emailaddress" &&
-    normalized !== "addedby"
-  );
+  const optionalFields = [
+    "description",
+    "email",
+    "emailaddress",
+    "addedby",
+    "contactvisibletoall",
+  ];
+
+  return !optionalFields.includes(normalized);
 };
 
 const isFormValid = () => {
   if (!isAdding) return true;
 
+  // Check all required fields
   const requiredFieldsValid = headers
     .filter(isRequiredField)
-    .every((header) => String(editRow[header] ?? "").trim() !== "");
+    .every((header) =>
+      String(editRow[header] ?? "").trim() !== ""
+    );
 
-  const contactHeader = headers.find((header) =>
-    isContactHeader(header)
-  );
+  // Validate contact number
+  const contactHeader = headers.find(isContactHeader);
 
   const contact = contactHeader
-    ? String(editRow[contactHeader] ?? "")
+    ? normalizeContact(editRow[contactHeader])
     : "";
 
   const validContact = /^[6-9]\d{9}$/.test(contact);
 
-  return requiredFieldsValid && validContact;
+  return requiredFieldsValid &&
+    validContact &&
+    !duplicateContact;
 };
 
   const handleSave = async () => {
@@ -1418,8 +1436,11 @@ return (
 
             <div className="contact-card-title">
                 <h3>
-                  {contactName}
-
+                  <span className="contact-name">
+                      {contactName}
+                  </span>
+                  
+                  <span className="contact-badges">
                   {expertCounts[getRowContact(row)] > 1 && (
                     <span className="expert-count-wrapper">
                       <span className="expert-count-badge">
@@ -1439,9 +1460,14 @@ return (
 
                   {isVerifiedContact(row) && (
                     <span className="verified-badge">
-                      ✓ Verified by {getVerifiedByName(row)}
+                      <span className="verified-icon">✓</span>
+                      <span className="verified-text">
+                        Verified by {getVerifiedByName(row)}
+                      </span>
                     </span>
                   )}
+                  </span>
+
                 </h3>
 
                 <div className="contact-profession-location">
@@ -1775,10 +1801,7 @@ return (
             <button
               className="action-btn save-btn"
               onClick={handleSave}
-              disabled={
-                saving ||
-                (isAdding && (!isFormValid() || duplicateContact))
-              }
+              disabled={saving || (isAdding && !isFormValid())}
             >
               {saving
                 ? "Saving..."

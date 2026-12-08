@@ -1122,6 +1122,17 @@
   white-space: nowrap;
   text-transform: none !important;
 }
+
+.verified-icon {
+  font-size: 14px;
+}
+
+/* Mobile view */
+@media (max-width: 768px) {
+  .verified-text {
+    display: none;
+  }
+}
 .profession-select {
   width: 100%;
   font-size: 14px;
@@ -1473,4 +1484,141 @@
   opacity: 1;
   visibility: visible;
   transform: translate(-50%, 0);
+}
+/* Mobile contact card font sizes */
+@media (max-width: 600px) {
+
+  /* Card name */
+  .contact-card-title h3 {
+    font-size: clamp(9px, 3.5vw, 14px);
+  }
+
+  /* Profession and location */
+  .contact-card-title span,
+  .contact-profession,
+  .contact-location {
+    font-size: clamp(9px, 3vw, 13px);
+  }
+
+  /* Card detail labels */
+  .contact-detail label,
+  .profile-contact-details small {
+    font-size: clamp(9px, 2.5vw, 11px);
+  }
+
+  /* Card detail values */
+  .contact-detail span,
+  .profile-contact-details p {
+    font-size: clamp(9px, 3vw, 14px);
+  }
+
+  /* Verified badge */
+  .verified-badge {
+    font-size: clamp(9px, 2.5vw, 11px);
+    padding: 3px 6px;
+  }
+
+  .verified-icon {
+    font-size: clamp(9px, 3vw, 13px);
+  }
+
+  /* View/Close button */
+  .card-toggle-text {
+    font-size: clamp(9px, 3vw, 12px);
+    padding: 6px 10px;
+  }
+
+  /* Expert count and tooltip */
+  .expert-count-badge,
+  .expert-tooltip,
+  .person-count {
+    font-size: clamp(9px, 2.8vw, 12px);
+  }
+
+  /* Card action buttons */
+  .contact-card-actions .action-btn {
+    font-size: clamp(9px, 3vw, 12px);
+  }
+
+  /* Card content */
+  .contact-card-content {
+    padding: 12px;
+  }
+}
+/* Contact name and badges */
+.contact-name-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0 0 5px;
+  color: #26345b;
+  font-size: 17px;
+}
+
+.contact-name {
+  display: inline;
+}
+
+.contact-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Mobile view */
+@media (max-width: 600px) {
+
+  .contact-name-heading {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .contact-name {
+    width: 100%;
+    display: block;
+  }
+
+  .contact-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .verified-badge {
+    margin-left: 0;
+  }
+}
+@media (max-width: 600px) {
+
+  .contact-card-title .contact-name-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  /* Contact name in first line */
+  .contact-card-title .contact-name {
+    display: block;
+    width: 100%;
+  }
+
+  /* Star and verified icon in second line */
+  .contact-card-title .expert-count-wrapper,
+  .contact-card-title .verified-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0;
+  }
+
+  .contact-card-title .contact-badges {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
 }
