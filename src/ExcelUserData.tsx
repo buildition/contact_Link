@@ -34,7 +34,7 @@ type ExcelDataProps = {
 };
 
 const API_URL =
-  "https://script.google.com/macros/s/AKfycbz31F1mGIE_8SfDKiNcPy0fslv8qB7ZViq0jZsneiqRVbjqXXVLvYDNx-FHlUvaz3Y2pg/exec";
+  "https://script.google.com/macros/s/AKfycbx5D31vVEkjBSiZlyZl5A9QXFMEgINc8Q06q521AcWwKq5LJV-THm9OnTzhqPvK0uEXvg/exec";
 
 function ExcelData({
   user,
