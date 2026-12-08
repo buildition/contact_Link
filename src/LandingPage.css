@@ -658,3 +658,8 @@
     font-size: 38px;
   }
 }
+.login-btn,
+.signup-btn {
+  cursor: pointer;
+  font-family: inherit;
+}

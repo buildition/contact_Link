@@ -33,10 +33,18 @@ const categories = [
   { name: "Events", description: "Photographer, Decorator", icon: "🎉" },
 ];
 
-function LandingPage() {
+type LandingPageProps = {
+  onGetStarted: () => void;
+  onLogin: () => void;
+};
+
+function LandingPage({
+  onGetStarted,
+  onLogin,
+}: LandingPageProps) {
   const [search, setSearch] = useState("");
   const [location, setLocation] = useState("");
-  const [language, setLanguage] = useState("English");
+  // const [language, setLanguage] = useState("English");
 
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -82,8 +90,21 @@ function LandingPage() {
             <option value="मराठी">मराठी</option>
           </select> */}
 
-          <a href="/login" className="login-btn">♙ Login</a>
-          <a href="/signup" className="signup-btn">Sign Up</a>
+          <button
+            type="button"
+            className="login-btn"
+            onClick={onLogin}
+          >
+            ♙ Login
+          </button>
+
+          <button
+            type="button"
+            className="signup-btn"
+            onClick={onGetStarted}
+          >
+            Sign Up
+          </button>
         </div>
       </header>
 

@@ -24,6 +24,7 @@ setOptions({
   v: "weekly",
 });
 
+
 type StoredUser = Omit<User, "password">;
 
 const STORAGE_KEY = "contactLinkUser";
