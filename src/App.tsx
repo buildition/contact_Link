@@ -55,7 +55,7 @@ const getStoredUser = (): StoredUser | null => {
 
 function App() {
 
-const API_URL = "https://script.google.com/macros/s/AKfycbx5D31vVEkjBSiZlyZl5A9QXFMEgINc8Q06q521AcWwKq5LJV-THm9OnTzhqPvK0uEXvg/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbzJHZRQcd6PLO3MX4r9vtBD_NVmtgPsu_8SY5AwJLajzhNIz1xy4yAvmgKleC7nPYEYmA/exec";
 
 const locationRef = useRef<HTMLDivElement>(null);
 const [isSignup, setIsSignup] = useState(true);
